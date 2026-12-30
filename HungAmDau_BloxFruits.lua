@@ -130016,6 +130016,38 @@ HungSkin = (function()
         end
     end
 
+    -- Ảnh nút bật/tắt: đặt file hungdau_nut.jpg trong thư mục workspace của executor
+    local function buttonImage()
+        local ok, id = pcall(function()
+            if isfile("hungdau_nut.jpg") then return (getcustomasset or getsynasset)("hungdau_nut.jpg") end
+        end)
+        if ok and id then return id end
+        warn("[Hung Dau] Chưa thấy ảnh hungdau_nut.jpg trong workspace")
+    end
+
+    -- Thay ảnh nút tròn sẵn có của menu (nút nhỏ, vuông, nằm ngoài khung chính)
+    local function replaceToggle(main, id)
+        local found = false
+        for _, g in ipairs(guis) do
+            for _, o in ipairs(g:GetDescendants()) do
+                if (o:IsA("ImageButton") or o:IsA("ImageLabel")) and not o:IsDescendantOf(main) then
+                    local s = o.AbsoluteSize
+                    if s.X >= 30 and s.X <= 130 and math.abs(s.X - s.Y) < 8 then
+                        o.Image, o.ImageTransparency, o.ImageColor3 = id, 0, WHITE
+                        o.ImageRectOffset, o.ImageRectSize = Vector2.zero, Vector2.zero
+                        local corner = o:FindFirstChildOfClass("UICorner") or new("UICorner", {}, o)
+                        corner.CornerRadius = UDim.new(1,0)
+                        for _, child in ipairs(o:GetChildren()) do
+                            if child:IsA("ImageLabel") or child:IsA("TextLabel") then child.Visible = false end
+                        end
+                        found = true
+                    end
+                end
+            end
+        end
+        return found
+    end
+
     local function header(main, mainGui)
         local parent = mainGui.Parent
         local old = parent:FindFirstChild(LOGO_GUI)
@@ -130040,6 +130072,16 @@ HungSkin = (function()
         float.Size, float.Position, float.Parent = UDim2.fromOffset(46,46), UDim2.new(0,12,0.4,0), sg
         float.TextSize = 30
         spinStroke(float, 3, BLACK, WHITE)
+        local id = buttonImage()
+        if id then
+            if replaceToggle(main, id) then
+                float.Visible = false
+            else
+                float.Text = ""
+                local pic = new("ImageLabel", { Size = UDim2.fromScale(1,1), BackgroundTransparency = 1, Image = id }, float)
+                new("UICorner", { CornerRadius = UDim.new(1,0) }, pic)
+            end
+        end
         local start, origin, moved
         float.InputBegan:Connect(function(i)
             if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
@@ -134058,6 +134100,10 @@ Main = function(...)
     _C[8][1] = {}
     _C[6][1].questpoint = _C[8][1]
     _C[6][1] = _R[92].requireGameModule("Quests")
+    if type(_C[6][1]) ~= "table" or next(_C[6][1]) == nil then
+        warn("[Hung Dau] KHÔNG đọc được module Quests: Level Farm sẽ đứng im")
+        _R[92].uiLibrary.CreateNoti({ Title = "Teddy Hub", Desc = "Executor không đọc được dữ liệu nhiệm vụ (Quests)", ShowTime = 15 })
+    end
     _C[7][1] = _R[92].requireGameModule
     _C[173][1] = _C[7][1]("GuideModule")
     _C[8][1] = bit32.bxor(_R[2], 4177019456)
